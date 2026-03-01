@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Leyacoin — тест</title>
+
+  <style>
+    :root{
+      --bg: #0b0e14;
+      --panel: rgba(255,255,255,0.06);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.65);
+      --border: rgba(255,255,255,0.14);
+      --shadow: rgba(0,0,0,0.45);
+    }
+
+    *{ box-sizing: border-box; }
+    body{
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(1200px 700px at 50% 30%, #131a2a 0%, var(--bg) 55%, #07080b 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      display: grid;
+      place-items: center;
+      padding: 22px;
+    }
+
+    .app{
+      width: min(820px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+
+    .header{ display: grid; gap: 6px; }
+
+    h1{
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .sub{
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .grid{
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 14px;
+    }
+
+    .card{
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 18px 40px var(--shadow);
+    }
+
+    /* LEFT */
+    .coin-wrap{
+      display: grid;
+      place-items: center;
+      padding: 10px;
+    }
+
+    .coin-scene{
+      width: 260px;
+      height: 260px;
+      perspective: 900px;
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    /* тень под монетой */
+    .coin-scene::after{
+      content:"";
+      position:absolute;
+      width: 72%;
+      height: 16%;
+      left: 14%;
+      bottom: 10%;
+      background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent 70%);
+      filter: blur(10px);
+      opacity: .9;
+    }
+
+    /* дыхание (idle) */
+    .coin-float{
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      transform: translateY(-2px);
+    }
+    .coin-float.idle{
+      animation: floaty 3.6s ease-in-out infinite;
+    }
+    @keyframes floaty{
+      0%,100%{ transform: translateY(-2px); }
+      50%{ transform: translateY(-6px); }
+    }
+
+    /* наклон (tilt) отдельно */
+    .coin-tilt{
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      will-change: transform;
+      overflow: hidden;
+      border-radius: 50%;
+      position: relative;
+    }
+/* сам edge теперь отдельный слой */
+.coin-tilt > .coin-edge{
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2;               /* между фоном и лицами */
+  transform: translateZ(-4px);
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255,255,255,.25), transparent 45%),
+    radial-gradient(circle at 70% 75%, rgba(0,0,0,.35), transparent 55%),
+    linear-gradient(90deg, rgba(255,255,255,.22), rgba(0,0,0,.25));
+  opacity: .95;
+}
+    /* flip отдельно */
+    .coin{
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      border-radius: 50%;
+      /*overflow: hidden;*/
+      cursor: pointer;
+      user-select: none;
+      will-change: transform;
+       transition: transform 700ms cubic-bezier(.2,.8,.2,1);
+       z-index: 3;
+    }
+
+/* лица */
+.coin-face{
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  filter: drop-shadow(0 18px 26px rgba(0,0,0,.45));
+  z-index: 3;
+  transform-style: preserve-3d;
+  background-position: center center;
+  image-rendering: auto;
+}
+
+/* фронт */
+.coin-front{
+  background-image: url("./img/leyacoin_front_cropped.png");
+  transform: translateZ(4px);
+  background-position: 50% 15%;
+}
+
+/* реверс */
+.coin-back{
+  background-image: url("./img/leyacoin_back_cropped.png");
+  transform: rotateY(180deg) translateZ(4px);
+  -webkit-transform: rotateY(180deg) translateZ(4px);
+    background-position: 50% 52%;
+}
+
+    /* ребро (аккуратнее, без “полосатой шайбы”) */
+    .coin-edge{
+      position:absolute;
+      inset:0;
+      border-radius:50%;
+      z-index: 1;
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255,255,255,.25), transparent 45%),
+        radial-gradient(circle at 70% 75%, rgba(0,0,0,.35), transparent 55%),
+        linear-gradient(90deg, rgba(255,255,255,.22), rgba(0,0,0,.25));
+      opacity: .9;
+       transform: translateZ(-8px);
+    }
+
+    /* тонкий внутренний кант */
+    .coin::before{
+      content:"";
+      position:absolute;
+      inset: 7px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,.08);
+      pointer-events:none;
+      z-index: 4;
+      transform: translateZ(3px);
+    }
+
+    /* внутреннее затемнение по краю */
+    .coin::after{
+      content:"";
+      position:absolute;
+      inset:0;
+      border-radius:50%;
+      box-shadow:
+        inset 0 0 14px rgba(0,0,0,.35),
+        inset 0 0 2px rgba(255,255,255,.22);
+      pointer-events:none;
+      z-index: 4;
+      transform: translateZ(3px);
+    }
+
+    .coin-tilt::after{
+  content:"";
+  position:absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events:none;
+  z-index: 4;
+  box-shadow:
+    inset 0 0 14px rgba(0,0,0,.35),
+    inset 0 0 2px rgba(255,255,255,.22);
+}
+
+    /* блик */
+    .coin-light{
+      position:absolute;
+      inset:0;
+      border-radius:50%;
+      pointer-events:none;
+      z-index: 5;
+      transform: translateZ(4px);
+      background:
+        radial-gradient(
+          ellipse at var(--lx, 35%) var(--ly, 30%),
+          rgba(255,255,255,.62),
+          rgba(255,255,255,.22) 18%,
+          rgba(255,255,255,.08) 28%,
+          transparent 55%
+        );
+      mix-blend-mode: screen;
+      opacity:.85;
+    }
+
+    /* вспышка */
+    .coin-light.flash{ animation: flash 450ms ease; }
+    @keyframes flash{
+     /* 0%{ filter: brightness(1); }
+      45%{ filter: brightness(1.35); }
+      100%{ filter: brightness(1); }*/
+      0%{ 
+        opacity: .85;
+        filter: brightness(1) saturate(1); }
+      45%{ 
+        opacity: 1.25;
+        filter: brightness(5.35) saturate(1.2);
+     }
+      100%{ 
+         opacity: .85;
+         filter: brightness(1) saturate(1);}
+    }
+    /* вспышка как отдельный слой */
+.coin-flash{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  pointer-events:none;
+  z-index: 6; /* выше блика */
+  opacity: 0;
+  background:
+    radial-gradient(circle at 35% 30%,
+      rgba(255,255,255,.95),
+      rgba(255,255,255,.35) 18%,
+      rgba(255,255,255,.10) 32%,
+      transparent 60%);
+  mix-blend-mode: screen;
+  transform: translateZ(6px);
+}
+
+.coin-flash.flash{
+  animation: flashPop 420ms ease;
+}
+
+@keyframes flashPop{
+  0%{ opacity: 0; }
+  35%{ opacity: 1; }
+  100%{ opacity: 0; }
+}
+    /* RIGHT */
+    .row{
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .balance{ font-size: 16px; margin: 0; }
+    .balance b{ font-size: 22px; letter-spacing: 0.3px; }
+
+    button{
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+    button:hover{ background: rgba(255,255,255,0.11); }
+    button:active{ transform: translateY(1px); }
+
+    .hint{
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+      text-align: center;
+    }
+
+    .log{
+      margin-top: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,0.25);
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12.5px;
+      line-height: 1.35;
+      white-space: pre-wrap;
+      min-height: 160px;
+    }
+
+    .footer{
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 780px){
+      .grid{ grid-template-columns: 1fr; }
+      .coin-scene{ width: 240px; height: 240px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>🪙 Leyacoin — тест монеты</h1>
+      <p class="sub">Клик по монете = переворот. Движение мыши = псевдо-3D наклон + блик. Баланс сохраняется в браузере (localStorage).</p>
+    </div>
+
+    <div class="grid">
+      <!-- LEFT -->
+      <div class="card coin-wrap">
+        <div class="coin-scene" id="coinScene" title="Кликни, чтобы перевернуть">
+          <div class="coin-float" id="coinFloat">
+            <div class="coin-tilt" id="coinTilt">
+             <div class="coin-edge" aria-hidden="true"></div>
+   
+              <div class="coin" id="coin">
+                <div class="coin-face coin-front"></div>
+                <div class="coin-face coin-back"></div>
+                <div class="coin-edge"></div>
+                <div class="coin-light"></div>
+                <div class="coin-flash" id="coinFlash"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="hint">
+          Картинки: <b>./img/leyacoin_front_cropped.png</b> и <b>./img/leyacoin_back_cropped.png</b>
+        </p>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="card">
+        <p class="balance">Баланс: <b id="bal">0</b> LYA</p>
+
+        <div class="row" style="margin-top: 10px;">
+          <button id="btnAdd1">+1</button>
+          <button id="btnAdd5">+5</button>
+          <button id="btnSpend3">-3 (потратить)</button>
+          <button id="btnReset">Сброс</button>
+        </div>
+
+        <p class="hint">
+          Тест: начисление, трата без ухода в минус, сохранение (обнови страницу).
+        </p>
+
+        <div class="log" id="log"></div>
+
+        <div class="footer" style="margin-top: 10px;">
+          DreamOS-подход: монета должна “случаться” как событие, а не жить на экране как баннер.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- Smooth targets ----------
+  let targetRX = 0;
+  let targetRY = 0;
+
+  // ---------- State ----------
+  const STORAGE_KEY = "leyacoin_state_v1";
+  const state = loadState();
+
+  // ---------- DOM ----------
+  const scene   = document.getElementById("coinScene");
+  const floatEl = document.getElementById("coinFloat");
+  const tiltEl  = document.getElementById("coinTilt");
+  const coinEl  = document.getElementById("coin");
+
+  const balEl  = document.getElementById("bal");
+  const logEl  = document.getElementById("log");
+
+  const btnAdd1   = document.getElementById("btnAdd1");
+  const btnAdd5   = document.getElementById("btnAdd5");
+  const btnSpend3 = document.getElementById("btnSpend3");
+  const btnReset  = document.getElementById("btnReset");
+
+  // ---------- 3D state ----------
+  let isFlipped = false;
+  let rx = 0, ry = 0;
+
+  // ---------- Init ----------
+  render();
+  log(`Loaded. balance=${state.leyacoin}`);
+
+  // старт блика
+  coinEl.style.setProperty("--lx", "35%");
+  coinEl.style.setProperty("--ly", "30%");
+
+  // idle включен
+  floatEl.classList.add("idle");
+
+  // flip по клику
+  coinEl.addEventListener("click", () => {
+    isFlipped = !isFlipped;
+  });
+
+  // mouse tilt + highlight
+  scene.addEventListener("mousemove", (e) => {
+    floatEl.classList.remove("idle");
+
+    const rect = scene.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+
+    targetRY = x * 25;
+    targetRX = -y * 25;
+
+    // блик движется противоположно наклону
+    const lx = (0.5 - x) * 100;
+    const ly = (0.5 - y) * 100;
+    coinEl.style.setProperty("--lx", lx + "%");
+    coinEl.style.setProperty("--ly", ly + "%");
+  });
+
+  scene.addEventListener("mouseleave", () => {
+    targetRX = 0;
+    targetRY = 0;
+
+    coinEl.style.setProperty("--lx", "35%");
+    coinEl.style.setProperty("--ly", "30%");
+
+    floatEl.classList.add("idle");
+  });
+
+  // ---------- Buttons ----------
+  btnAdd1.addEventListener("click", () => addLeyacoin(1, "test:+1"));
+  btnAdd5.addEventListener("click", () => addLeyacoin(5, "test:+5"));
+  btnSpend3.addEventListener("click", () => spendLeyacoin(3, "test:spend3"));
+  btnReset.addEventListener("click", resetState);
+
+  // ---------- Actions ----------
+  function addLeyacoin(amount, source){
+    state.leyacoin += amount;
+    saveState();
+    flashCoin();
+    log(`+${amount} LYA  source=${source}  balance=${state.leyacoin}`);
+    render();
+  }
+
+  function spendLeyacoin(cost, reason){
+    if (state.leyacoin < cost){
+      log(`❌ Not enough. need=${cost} have=${state.leyacoin}`);
+      alert(`Не хватает Leyacoin: нужно ${cost}, есть ${state.leyacoin}`);
+      return;
+    }
+    state.leyacoin -= cost;
+    saveState();
+    log(`-${cost} LYA  reason=${reason}  balance=${state.leyacoin}`);
+    render();
+  }
+
+  function resetState(){
+    state.leyacoin = 0;
+    saveState();
+    log(`♻ reset  balance=${state.leyacoin}`);
+    render();
+  }
+
+  // ---------- UI ----------
+  function render(){
+    balEl.textContent = String(state.leyacoin);
+  }
+   const lightEl = document.querySelector(".coin-light");
+  function flashCoin(){
+    lightEl.classList.add("flash");
+    setTimeout(() => lightEl.classList.remove("flash"), 460);
+  }
+
+  function log(text){
+    const t = new Date().toLocaleTimeString();
+    logEl.textContent = `[${t}] ${text}\n` + logEl.textContent;
+  }
+
+  // ---------- Persistence ----------
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { leyacoin: 0 };
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.leyacoin !== "number") return { leyacoin: 0 };
+      return parsed;
+    } catch {
+      return { leyacoin: 0 };
+    }
+  }
+
+  function saveState(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ---------- Render loop ----------
+  function animate(){
+    rx += (targetRX - rx) * 0.08;
+    ry += (targetRY - ry) * 0.08;
+
+    // лёгкое микро-вращение
+    const spin = Math.sin(Date.now() * 0.001) * 1.1;
+
+    // наклон
+    tiltEl.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+
+    // flip
+    const flip = isFlipped ? 180 : 0;
+    coinEl.style.transform = `rotateY(${flip}deg) rotateZ(${spin}deg) translateZ(8px)`;
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+</script>
+</body>
+</html>
